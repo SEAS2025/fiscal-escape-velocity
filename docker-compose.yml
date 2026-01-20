@@ -1,16 +1,18 @@
 version: '3.8'
+
 services:
-  backend:
-    image: python:3.11-slim
-    working_dir: /app
-    volumes:
-      - ./backend:/app
-    command: sh -c "pip install fastapi uvicorn && uvicorn main:app --host 0.0.0.0"
+  fiscal-engine:
+    build:
+      # Tell Docker the code is inside the backend folder
+      context: ./backend
+      dockerfile: Dockerfile
     ports:
       - "8000:8000"
-  frontend:
-    image: nginx:alpine
     volumes:
-      - ./frontend:/usr/share/nginx/html
-    ports:
-      - "80:80"
+      # Syncs your local backend folder with the container for live updates
+      - ./backend:/app
+      # Maps your frontend folder so FastAPI can serve the HTML
+      - ./frontend:/frontend
+    environment:
+      - PYTHONUNBUFFERED=1
+    restart: always
