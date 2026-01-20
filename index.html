@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fiscal Escape Velocity 6.0</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .glass { background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(10px); }
+        input[type=range] { accent-color: #3b82f6; }
+    </style>
+</head>
+<body class="bg-black text-slate-200 font-sans">
+    <div class="max-w-6xl mx-auto p-6">
+        <header class="flex justify-between items-center mb-10 border-b border-slate-800 pb-6">
+            <h1 class="text-3xl font-black text-blue-500 tracking-tighter">FISCAL ENGINE <span class="text-white">6.0</span></h1>
+            <div id="status-pill" class="px-4 py-1 rounded-full text-xs font-bold border border-green-500 text-green-500">SYSTEM STABLE</div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            <aside class="space-y-6 glass p-6 rounded-2xl border border-slate-800">
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-2">Interest Rate (r): <span id="r-val" class="text-white">4.3</span>%</label>
+                    <input type="range" id="r-in" min="0" max="10" step="0.1" value="4.3" class="w-full" oninput="runSim()">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-2">GDP Growth (g): <span id="g-val" class="text-white">2.2</span>%</label>
+                    <input type="range" id="g-in" min="-2" max="8" step="0.1" value="2.2" class="w-full" oninput="runSim()">
+                </div>
+                <div class="pt-4 border-t border-slate-800">
+                    <label class="flex items-center space-x-3 cursor-pointer">
+                        <input type="checkbox" id="swan-in" class="w-4 h-4 rounded" onchange="runSim()">
+                        <span class="text-xs font-bold text-red-500 uppercase">Grid Failure (Swan)</span>
+                    </label>
+                </div>
+            </aside>
+
+            <main class="lg:col-span-3 space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="glass p-8 rounded-2xl border border-slate-800 text-center">
+                        <p class="text-[10px] font-bold text-slate-500 uppercase">Vertical Wall Arrival</p>
+                        <h2 id="wall-display" class="text-5xl font-black text-white mt-2 tracking-tight">--</h2>
+                    </div>
+                    <div class="glass p-8 rounded-2xl border border-slate-800 text-center">
+                        <p class="text-[10px] font-bold text-slate-500 uppercase">Net Acceleration</p>
+                        <h2 id="accel-display" class="text-5xl font-black text-blue-400 mt-2 tracking-tight">--</h2>
+                    </div>
+                </div>
+                <div class="glass p-6 rounded-2xl border border-slate-800 h-80">
+                    <canvas id="vizChart"></canvas>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        async function runSim() {
+            const r = document.getElementById('r-in').value;
+            const g = document.getElementById('g-in').value;
+            const swan = document.getElementById('swan-in').checked;
+            
+            document.getElementById('r-val').innerText = r;
+            document.getElementById('g-val').innerText = g;
+
+            try {
+                // Change URL to your deployed Railway/Render URL for web hosting
+                const res = await fetch(`http://localhost:8000/simulate?r=${r}&g=${g}&s=70&black_swan=${swan}`);
+                const data = await res.json();
+                
+                document.getElementById('wall-display').innerText = data.predicted_wall;
+                document.getElementById('accel-display').innerText = data.net_acceleration + "%";
+                
+                const pill = document.getElementById('status-pill');
+                if(data.net_acceleration > 2) {
+                    pill.innerText = "DANGER: ACCELERATING";
+                    pill.className = "px-4 py-1 rounded-full text-xs font-bold border border-red-500 text-red-500 animate-pulse";
+                } else {
+                    pill.innerText = "SYSTEM STABLE";
+                    pill.className = "px-4 py-1 rounded-full text-xs font-bold border border-green-500 text-green-500";
+                }
+            } catch (e) {
+                console.log("Waiting for backend...");
+            }
+        }
+        runSim();
+    </script>
+</body>
+</html>
